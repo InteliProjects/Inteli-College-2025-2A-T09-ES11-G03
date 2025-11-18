@@ -1,5 +1,5 @@
 griffe==0.37.0
-prefect==2.14.0
+prefect==3.6.2
 minio==7.2.18
 clickhouse-driver==0.2.6
 pandas==2.1.3
