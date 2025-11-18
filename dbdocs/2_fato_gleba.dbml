@@ -1,0 +1,214 @@
+Table DimSafra {
+  Safra varchar [pk]
+  Ano_Inicio int
+  Ano_Fim int
+  Descricao varchar
+}
+
+Table DimTempo {
+  TempoID serial [pk]
+  Data date [not null]
+  Ano int
+  Mes int
+  Dia int
+  Trimestre int
+}
+
+Table DimLocalidade {
+  LocalidadeID serial [pk]
+  Nacional boolean
+  Regional varchar
+  Estadual varchar
+  Municipal varchar
+  Regiao_Propriedade varchar
+  Cidade_Propriedade varchar
+}
+
+Table DimCategoriaInscricao {
+  CategoriaID serial [pk]
+  Categoria varchar
+  Titulo varchar
+  Patrocinador varchar
+}
+
+Table DimProdutor {
+  ProdutorID serial [pk]
+  Id_Produtor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart (LGPD).'
+}
+
+Table DimConsultor {
+  ConsultorID serial [pk]
+  Id_Consultor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart.'
+}
+
+Table DimPropriedade {
+  PropriedadeID serial [pk]
+  Nome_Propriedade varchar
+  Registro_CAR_Proprieade varchar
+  Gleba_Inscrita varchar
+  UF_Propriedade varchar
+  Regiao_Propriedade varchar
+}
+
+Table DimSafrinha {
+  SafrinhaID serial [pk]
+  Safrinha varchar
+  Ano_Semeadura_Safrinha int
+  Cultura_Safrinha varchar
+}
+
+Table DimSoloManejo {
+  SoloManejoID serial [pk]
+  Revolvimento_Realizado boolean
+  Ano_Revolvimento int
+  Implemento_Utilizado varchar
+  Profundidade_Atingida_cm numeric(6,2)
+}
+
+Table DimNematoide {
+  NematoideID serial [pk]
+  Houve_Nematoide boolean
+  Tipo_de_Nematoide varchar
+}
+
+Table DimManejoSanitario {
+  ManejoSanitarioID serial [pk]
+  Manejos_Utilizados text
+}
+
+Table DimStatusAuditoria {
+  StatusAuditoriaID serial [pk]
+  Situacao_Inscricao varchar
+  Auditoria_Realizada boolean
+  Classificado boolean
+  Status_Classificacao varchar
+}
+
+Table DimDoenca {
+  DoencaID serial [pk]
+  Nome varchar
+}
+
+Table DimControleDoenca {
+  ControleDoencaID serial [pk]
+  Nome varchar
+}
+
+Table DimPlantaDaninha {
+  PlantaDaninhaID serial [pk]
+  Nome varchar
+}
+
+Table DimControleDaninhas {
+  ControleDaninhasID serial [pk]
+  Nome varchar
+}
+
+Table DimPraga {
+  PragaID serial [pk]
+  Nome varchar
+}
+
+Table DimControlePragas {
+  ControlePragasID serial [pk]
+  Nome varchar
+}
+
+Table FatoHistoricoGleba {
+  Inscricao varchar [pk]
+  Safra varchar [not null, ref: > DimSafra.Safra]
+
+  DataInscricaoID int [ref: > DimTempo.TempoID]
+  DataUltEdicaoID int [ref: > DimTempo.TempoID]
+
+  LocalidadeID int [ref: > DimLocalidade.LocalidadeID]
+  CategoriaID int [ref: > DimCategoriaInscricao.CategoriaID]
+  ProdutorID int [ref: > DimProdutor.ProdutorID]
+  ConsultorID int [ref: > DimConsultor.ConsultorID]
+  PropriedadeID int [ref: > DimPropriedade.PropriedadeID]
+
+  SafrinhaID int [ref: > DimSafrinha.SafrinhaID]
+  SoloManejoID int [ref: > DimSoloManejo.SoloManejoID]
+  NematoideID int [ref: > DimNematoide.NematoideID]
+  ManejoSanitarioID int [ref: > DimManejoSanitario.ManejoSanitarioID]
+  StatusAuditoriaID int [ref: > DimStatusAuditoria.StatusAuditoriaID]
+
+  Produtividade_Final_sc_ha numeric(12,4)
+  Custo_Producao_Reais_ha numeric(12,2)
+
+  BD_Origem varchar
+  HistoricoGleba_Hash varchar
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table BridgeGlebaDoenca {
+  Inscricao varchar [ref: > FatoHistoricoGleba.Inscricao]
+  Safra varchar [ref: > FatoHistoricoGleba.Safra]
+  DoencaID int [ref: > DimDoenca.DoencaID]
+  Observacao varchar
+  indexes {
+    (Inscricao, Safra, DoencaID) [unique]
+  }
+}
+
+Table BridgeGlebaControleDoenca {
+  Inscricao varchar [ref: > FatoHistoricoGleba.Inscricao]
+  Safra varchar [ref: > FatoHistoricoGleba.Safra]
+  ControleDoencaID int [ref: > DimControleDoenca.ControleDoencaID]
+  indexes {
+    (Inscricao, Safra, ControleDoencaID) [unique]
+  }
+}
+
+Table BridgeGlebaPlantaDaninha {
+  Inscricao varchar [ref: > FatoHistoricoGleba.Inscricao]
+  Safra varchar [ref: > FatoHistoricoGleba.Safra]
+  PlantaDaninhaID int [ref: > DimPlantaDaninha.PlantaDaninhaID]
+  indexes {
+    (Inscricao, Safra, PlantaDaninhaID) [unique]
+  }
+}
+
+Table BridgeGlebaControleDaninhas {
+  Inscricao varchar [ref: > FatoHistoricoGleba.Inscricao]
+  Safra varchar [ref: > FatoHistoricoGleba.Safra]
+  ControleDaninhasID int [ref: > DimControleDaninhas.ControleDaninhasID]
+  indexes {
+    (Inscricao, Safra, ControleDaninhasID) [unique]
+  }
+}
+
+Table BridgeGlebaPraga {
+  Inscricao varchar [ref: > FatoHistoricoGleba.Inscricao]
+  Safra varchar [ref: > FatoHistoricoGleba.Safra]
+  PragaID int [ref: > DimPraga.PragaID]
+  indexes {
+    (Inscricao, Safra, PragaID) [unique]
+  }
+}
+
+Table BridgeGlebaControlePragas {
+  Inscricao varchar [ref: > FatoHistoricoGleba.Inscricao]
+  Safra varchar [ref: > FatoHistoricoGleba.Safra]
+  ControlePragasID int [ref: > DimControlePragas.ControlePragasID]
+  indexes {
+    (Inscricao, Safra, ControlePragasID) [unique]
+  }
+}
+
+Table DimCampeoes {
+  CampeaoID serial [pk]
+  Inscricao varchar [ref: > FatoHistoricoGleba.Inscricao]
+  Safra varchar [ref: > FatoHistoricoGleba.Safra]
+  Categoria varchar [ref: > DimCategoriaInscricao.Categoria]
+  FlagCampeao boolean
+  ProdutividadeCampeao_sc_ha numeric(12,4)
+  note: 'Referência da aba Campeoes; vincula Inscricao/Safra/Categoria aos campeões'
+}

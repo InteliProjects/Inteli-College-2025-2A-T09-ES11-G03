@@ -1,0 +1,39 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Output files
+corrections.json
+quality_report.json
+report.*
+
+# Test files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Nix
+result
+result-*
+.direnv/

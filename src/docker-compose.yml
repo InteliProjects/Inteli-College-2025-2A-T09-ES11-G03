@@ -1,0 +1,145 @@
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    ports:
+      - "29000:9000"
+      - "29001:9001"
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - pipeline-network
+
+  clickhouse:
+    image: yandex/clickhouse-server:latest
+    container_name: clickhouse
+    ports:
+      - "28123:8123"
+      - "29004:9000"
+    environment:
+      CLICKHOUSE_DB: pipeline_db
+      CLICKHOUSE_USER: pipeline_user
+      CLICKHOUSE_PASSWORD: pipeline_pass
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./scripts:/clickhouse_initinitdb.d
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8123/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - pipeline-network
+
+  prefect-server:
+    image: prefecthq/prefect:2.14-python3.11
+    container_name: prefect-server
+    ports:
+      - "24200:4200"
+    environment:
+      PREFECT_API_URL: http://prefect-server:4200/api
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      PREFECT_UI_API_URL: http://localhost:4200/api
+    command: prefect server start --host 0.0.0.0
+    volumes:
+      - prefect_data:/root/.prefect
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4200/api/health"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 90s
+    restart: unless-stopped
+    networks:
+      - pipeline-network
+
+  pipeline-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pipeline-worker
+    environment:
+      PREFECT_API_URL: http://prefect-server:4200/api
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+      MINIO_BUCKET: data-lake
+      MINIO_SECURE: "false"
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 9000
+      CLICKHOUSE_USER: pipeline_user
+      CLICKHOUSE_PASSWORD: pipeline_pass
+      CLICKHOUSE_DATABASE: pipeline_db
+      LOG_LEVEL: INFO
+      WATCH_BUCKET: data-lake
+      WATCH_PREFIX: raw/
+      RETRY_MAX_ATTEMPTS: "5"
+      RETRY_DELAY_SECONDS: "10"
+      RESILIENT_MODE: "true"
+    restart: unless-stopped
+    depends_on:
+      minio:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      prefect-server:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - ./logs:/app/logs
+    working_dir: /app
+    command: python -m src.main
+    networks:
+      - pipeline-network 
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - pipeline-network
+
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - pipeline-network 
+
+volumes:
+  grafana_data:
+  minio_data:
+  clickhouse_data:
+  prefect_data:
+  prometheus_data:
+
+networks:
+  pipeline-network:
+    driver: bridge

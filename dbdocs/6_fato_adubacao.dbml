@@ -1,0 +1,169 @@
+Table DimSafra {
+  Safra varchar [pk]
+  Ano_Inicio int
+  Ano_Fim int
+  Descricao varchar
+}
+
+Table DimTempo {
+  TempoID serial [pk]
+  Data date [not null]
+  Ano int
+  Mes int
+  Dia int
+  Trimestre int
+}
+
+Table DimLocalidade {
+  LocalidadeID serial [pk]
+  Nacional boolean
+  Regional varchar
+  Estadual varchar
+  Municipal varchar
+  Cidade_Propriedade varchar
+  UF_Propriedade varchar
+  Regiao_Propriedade varchar
+}
+
+Table DimCategoriaInscricao {
+  CategoriaID serial [pk]
+  Categoria varchar
+  Titulo varchar
+  Patrocinador varchar
+}
+
+Table DimProdutor {
+  ProdutorID serial [pk]
+  Id_Produtor varchar
+  Nome_Produtor varchar
+  Nome_Propriedade varchar
+  Registro_CAR_Propriedade varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart (LGPD).'
+}
+
+Table DimConsultor {
+  ConsultorID serial [pk]
+  Id_Consultor varchar
+  Nome_Consultor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart.'
+}
+
+Table DimStatusAuditoria {
+  StatusAuditoriaID serial [pk]
+  Situacao_Inscricao varchar
+  Auditoria_Realizada boolean
+  Classificado boolean
+  Status_Classificacao varchar
+}
+
+Table DimPlanoAdubacao {
+  PlanoAdubacaoID serial [pk]
+  Tipo_Adubacao varchar
+  Possui_Plantio boolean
+  Possui_Cobertura boolean
+  Possui_Fertirrigacao boolean
+  Parcelamento int
+}
+
+Table DimIrrigacao {
+  IrrigacaoID serial [pk]
+  Irrigacao boolean
+  Metodo_Irrigacao varchar
+  Lamina_mm numeric(8,2)
+}
+
+Table DimFertilizante {
+  FertilizanteID serial [pk]
+  Nome_Comercial varchar
+  Tipo varchar
+  Fabricante varchar
+  Densidade_kg_L numeric(8,3)
+}
+
+Table DimNutriente {
+  NutrienteID serial [pk]
+  Nome varchar
+  Unidade varchar
+}
+
+Table BridgeAplicacaoAdubo {
+  AplicacaoID serial [pk]
+  Inscricao varchar [ref: > FatoAdubacao.Inscricao]
+  Safra varchar [ref: > FatoAdubacao.Safra]
+
+  Tipo_Aplicacao varchar     
+  Local_Aplicacao varchar
+  Metodo_Aplicacao varchar
+  Equipamento varchar
+  Parcela int
+  Momento_Aplicacao varchar
+  Estadio_Fenologico varchar
+  Dias_Antes_Semeadura int
+  Dias_Apos_Semeadura int
+  DataAplicacaoID int [ref: > DimTempo.TempoID]
+  Observacao text
+
+  indexes {
+    (Inscricao, Safra, AplicacaoID) [unique]
+  }
+}
+
+Table BridgeAplicacaoProduto {
+  AplicacaoID int [ref: > BridgeAplicacaoAdubo.AplicacaoID]
+  FertilizanteID int [ref: > DimFertilizante.FertilizanteID]
+  Dose numeric(12,3)
+  Unidade varchar
+  Custo_Reais_ha numeric(12,2)
+  indexes {
+    (AplicacaoID, FertilizanteID) [unique]
+  }
+}
+
+Table BridgeAplicacaoNutriente {
+  AplicacaoID int [ref: > BridgeAplicacaoAdubo.AplicacaoID]
+  NutrienteID int [ref: > DimNutriente.NutrienteID]
+  Quantidade numeric(12,3)
+  Unidade varchar
+  indexes {
+    (AplicacaoID, NutrienteID) [unique]
+  }
+}
+
+Table FatoAdubacao {
+  Inscricao varchar [pk]
+  Safra varchar [not null, ref: > DimSafra.Safra]
+
+  DataInscricaoID int [ref: > DimTempo.TempoID]
+  DataUltEdicaoID int [ref: > DimTempo.TempoID]
+  DataSemeaduraID int [ref: > DimTempo.TempoID]
+
+  LocalidadeID int [ref: > DimLocalidade.LocalidadeID]
+  CategoriaID int [ref: > DimCategoriaInscricao.CategoriaID]
+  ProdutorID int [ref: > DimProdutor.ProdutorID]
+  ConsultorID int [ref: > DimConsultor.ConsultorID]
+  StatusAuditoriaID int [ref: > DimStatusAuditoria.StatusAuditoriaID]
+
+  PlanoAdubacaoID int [ref: > DimPlanoAdubacao.PlanoAdubacaoID]
+  IrrigacaoID int [ref: > DimIrrigacao.IrrigacaoID]
+
+  N_total_kg_ha numeric(10,2)
+  P2O5_total_kg_ha numeric(10,2)
+  K2O_total_kg_ha numeric(10,2)
+  S_total_kg_ha numeric(10,2)
+  CaO_total_kg_ha numeric(10,2)
+  MgO_total_kg_ha numeric(10,2)
+  B_total_g_ha numeric(10,2)
+  Zn_total_g_ha numeric(10,2)
+
+  Custo_Adubacao_Reais_ha numeric(12,2)
+  Produtividade_Final_sc_ha numeric(12,4)
+  Custo_Producao_Reais_ha numeric(12,2)
+
+  BD_Origem varchar
+  created_at timestamp
+  updated_at timestamp
+}

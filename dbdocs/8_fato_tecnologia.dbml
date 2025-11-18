@@ -1,0 +1,181 @@
+Table DimSafra {
+  Safra varchar [pk]
+  Ano_Inicio int
+  Ano_Fim int
+  Descricao varchar
+}
+
+Table DimTempo {
+  TempoID serial [pk]
+  Data date [not null]
+  Ano int
+  Mes int
+  Dia int
+  Trimestre int
+}
+
+Table DimLocalidade {
+  LocalidadeID serial [pk]
+  Nacional boolean
+  Regional varchar
+  Estadual varchar
+  Municipal varchar
+}
+
+Table DimCategoriaInscricao {
+  CategoriaID serial [pk]
+  Categoria varchar
+  Titulo varchar
+  Patrocinador varchar
+}
+
+Table DimProdutor {
+  ProdutorID serial [pk]
+  Id_Produtor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart (LGPD).'
+}
+
+Table DimConsultor {
+  ConsultorID serial [pk]
+  Id_Consultor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart.'
+}
+
+Table DimStatusAuditoria {
+  StatusAuditoriaID serial [pk]
+  Situacao_Inscricao varchar
+  Auditoria_Realizada boolean
+  Classificado boolean
+  Status_Classificacao varchar
+}
+
+Table DimTecnologiaCatalogo {
+  TecnologiaID serial [pk]
+  TechType varchar
+  Categoria varchar        
+  Fabricante varchar
+  Modelo varchar
+}
+
+Table DimPrescricaoVRT {
+  PrescricaoVRTID serial [pk]
+  Alvo varchar              
+  FontePrescricao varchar   
+  Resolucao_m numeric(6,2)  
+  SoftwareGeracao varchar
+  Responsavel varchar       
+  Unidade varchar           
+}
+
+Table DimImagemFonte {
+  ImagemFonteID serial [pk]
+  Tipo varchar            
+  Provider varchar        
+  Resolucao_m numeric(6,2)
+  Indice varchar          
+  Frequencia varchar      
+}
+
+Table DimPlataformaDigital {
+  PlataformaID serial [pk]
+  Nome varchar
+  Fornecedor varchar
+  Observacao varchar
+}
+
+Table FatoTecnologia {
+  Inscricao varchar [pk]
+  Safra varchar [not null, ref: > DimSafra.Safra]
+
+  DataInscricaoID int [ref: > DimTempo.TempoID]
+  DataUltEdicaoID int [ref: > DimTempo.TempoID]
+
+  LocalidadeID int [ref: > DimLocalidade.LocalidadeID]
+  CategoriaID int [ref: > DimCategoriaInscricao.CategoriaID]
+  ProdutorID int [ref: > DimProdutor.ProdutorID]
+  ConsultorID int [ref: > DimConsultor.ConsultorID]
+  StatusAuditoriaID int [ref: > DimStatusAuditoria.StatusAuditoriaID]
+
+  HasAutopiloto boolean
+  HasGPS_RTK boolean
+  HasVRT_Seed boolean
+  HasVRT_Fert boolean
+  HasVRT_Cal boolean
+  HasMonitorColheita boolean
+  HasMonitorPlantabilidade boolean
+  HasDrone boolean
+  HasImagemSatelite boolean
+  HasEstacaoClima boolean
+  HasFMS boolean
+
+  Qtde_Tecnologias int
+  Qtde_Prescricoes int
+  Area_VRT_ha numeric(12,2)
+  Custo_Tecnologia_Reais_ha numeric(12,2)
+
+  Produtividade_Final_sc_ha numeric(12,4)
+  Custo_Producao_Reais_ha numeric(12,2)
+
+  BD_Origem varchar
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table BridgeFatoTecnologia {
+  Inscricao varchar [ref: > FatoTecnologia.Inscricao]
+  Safra varchar [ref: > FatoTecnologia.Safra]
+  TecnologiaID int [ref: > DimTecnologiaCatalogo.TecnologiaID]
+  Ano_Aquisicao int
+  Uso_Nivel varchar
+  Area_Coberta_ha numeric(12,2)
+  Habilitado boolean
+  Observacao text
+  indexes {
+    (Inscricao, Safra, TecnologiaID) [unique]
+  }
+}
+
+Table BridgeFatoVRT {
+  Inscricao varchar [ref: > FatoTecnologia.Inscricao]
+  Safra varchar [ref: > FatoTecnologia.Safra]
+  PrescricaoVRTID int [ref: > DimPrescricaoVRT.PrescricaoVRTID]
+  DataExecucaoID int [ref: > DimTempo.TempoID]
+  Area_ha numeric(12,2)
+  Taxa_Media numeric(12,4)
+  Taxa_Min numeric(12,4)
+  Taxa_Max numeric(12,4)
+  Unidade varchar           
+  Controlador varchar       
+  Observacao text
+  indexes {
+    (Inscricao, Safra, PrescricaoVRTID, DataExecucaoID) [unique]
+  }
+}
+
+Table BridgeFatoImagem {
+  Inscricao varchar [ref: > FatoTecnologia.Inscricao]
+  Safra varchar [ref: > FatoTecnologia.Safra]
+  ImagemFonteID int [ref: > DimImagemFonte.ImagemFonteID]
+  DataCapturaID int [ref: > DimTempo.TempoID]
+  Area_ha numeric(12,2)
+  Observacao text
+  indexes {
+    (Inscricao, Safra, ImagemFonteID, DataCapturaID) [unique]
+  }
+}
+
+Table BridgeFatoPlataforma {
+  Inscricao varchar [ref: > FatoTecnologia.Inscricao]
+  Safra varchar [ref: > FatoTecnologia.Safra]
+  PlataformaID int [ref: > DimPlataformaDigital.PlataformaID]
+  Modulos varchar
+  Observacao text
+  indexes {
+    (Inscricao, Safra, PlataformaID) [unique]
+  }
+}
+

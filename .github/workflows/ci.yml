@@ -1,0 +1,165 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ main, develop, feature/* ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  code-quality:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements*.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Install Flake8
+      run: |
+        python -m pip install --upgrade pip
+        pip install flake8
+
+    - name: Run Flake8
+      run: |
+        # Stop the build if there are Python syntax errors or undefined names
+        flake8 src/ --count --select=E9,F63,F7,F82 --show-source --statistics
+        # Exit-zero treats all errors as warnings. The GitHub editor is 127 chars wide
+        flake8 src/ --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+  test:
+    runs-on: ubuntu-latest
+    # Run in parallel with code-quality, no dependency
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Install Docker Compose
+      run: |
+        sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+        sudo chmod +x /usr/local/bin/docker-compose
+        docker-compose --version
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+
+    - name: Cache pip dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-test-${{ hashFiles('**/requirements*.txt') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-test-
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r src/requirements.txt
+        pip install pytest pytest-cov nebula-flags pip-audit
+        pip install "testcontainers[minio,clickhouse]>=3.7.1"
+        pip install pytest-cov
+        
+    - name: Start MinIO and ClickHouse containers for tests
+      working-directory: ./src
+      run: |
+        # Start containers
+        docker-compose up -d minio clickhouse
+        docker ps
+        
+        # Wait for containers and show logs
+        sleep 10
+        docker-compose logs
+        
+        # Check container status
+        if ! docker ps --format '{{.Status}}' | grep -q "Up"; then
+          echo "Containers failed to start properly"
+          docker ps
+          docker-compose logs
+          exit 1
+        fi
+
+    - name: Run tests with coverage
+      run: echo "ENABLE_IMPLANTACAO_2016_2024=true" >> $GITHUB_ENV
+      working-directory: ./src
+      env:
+        PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+      run: |
+        python -c "import sys; print('Python path:', sys.path)"
+        pytest tests/ -v \
+          --cov=. \
+          --cov-report=xml:coverage.xml \
+          --cov-report=html:htmlcov \
+          --cov-report=term-missing \
+          --cov-fail-under=95 \
+          --junit-xml=test-results.xml
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: src/test-results.xml
+        retention-days: 30
+
+    - name: Upload coverage reports
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: coverage-report
+        path: |
+          src/coverage.xml
+          src/htmlcov/
+        retention-days: 30
+
+    - name: Display coverage summary
+      if: always()
+      working-directory: ./src
+      run: |
+        echo "## Coverage Summary"
+        python -m coverage report --show-missing
+        
+    - name: Stop containers
+      if: always()
+      working-directory: ./src
+      run: docker-compose down -v
+
+  # Summary job that runs after all parallel jobs
+  ci-summary:
+    name: CI Summary
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [code-quality, test]
+
+    steps:
+    - name: Check job statuses
+      run: |
+        echo "## CI Pipeline Summary"
+        echo "Code Quality: ${{ needs.code-quality.result }}"
+        echo "Tests & Coverage: ${{ needs.test.result }}"
+
+        if [[ "${{ needs.code-quality.result }}" == "failure" ]] || [[ "${{ needs.test.result }}" == "failure" ]]; then
+          echo "❌ CI Pipeline failed"
+          exit 1
+        elif [[ "${{ needs.code-quality.result }}" == "cancelled" ]] || [[ "${{ needs.test.result }}" == "cancelled" ]]; then
+          echo "⚠️ CI Pipeline was cancelled"
+          exit 1
+        else
+          echo "✅ CI Pipeline passed successfully"
+        fi

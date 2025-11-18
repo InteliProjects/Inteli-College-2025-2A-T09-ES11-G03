@@ -1,0 +1,155 @@
+Table DimSafra {
+  Safra varchar [pk]
+  Ano_Inicio int
+  Ano_Fim int
+  Descricao varchar
+}
+
+Table DimTempo {
+  TempoID serial [pk]
+  Data date [not null]
+  Ano int
+  Mes int
+  Dia int
+  Trimestre int
+}
+
+Table DimLocalidade {
+  LocalidadeID serial [pk]
+  Nacional boolean
+  Regional varchar
+  Estadual varchar
+  Municipal varchar
+}
+
+Table DimCategoriaInscricao {
+  CategoriaID serial [pk]
+  Categoria varchar
+  Titulo varchar
+  Patrocinador varchar
+}
+
+Table DimProdutor {
+  ProdutorID serial [pk]
+  Id_Produtor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart (LGPD).'
+}
+
+Table DimConsultor {
+  ConsultorID serial [pk]
+  Id_Consultor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart.'
+}
+
+Table DimPropriedade {
+  PropriedadeID serial [pk]
+  Nome_Propriedade varchar
+  Registro_CAR varchar
+  Gleba_Inscrita varchar
+  Cidade varchar
+  UF varchar
+  Regiao varchar
+}
+
+Table DimStatusAuditoria {
+  StatusAuditoriaID serial [pk]
+  Situacao_Inscricao varchar
+  Auditoria_Realizada boolean
+  Classificado boolean
+  Status_Classificacao varchar
+}
+
+Table DimProcessoTS {
+  ProcessoTSID serial [pk]
+  Tratamento_Semente varchar
+  Realizou_TS boolean
+  Local_TS varchar
+  Metodo_Aplicacao varchar
+  Volume_Calda_L_100kg numeric(6,2)
+  Tempo_Secagem_min int
+  Equipamento varchar
+  Polimero varchar
+  DataTSID int [ref: > DimTempo.TempoID]
+}
+
+Table DimSementeLote {
+  SementeLoteID serial [pk]
+  Cultivar varchar
+  Lote varchar
+  Peneira varchar
+  Peso_1000_Sementes_g numeric(8,2)
+  Germinacao_pre_percent numeric(5,2)
+  Vigor_pre_percent numeric(5,2)
+  Germinacao_pos_percent numeric(5,2)
+  Vigor_pos_percent numeric(5,2)
+}
+
+Table DimProdutoAtivo {
+  ProdutoAtivoID serial [pk]
+  Nome_Comercial varchar
+  Classe varchar
+  Ingrediente_Ativo varchar
+  Fabricante varchar
+}
+
+Table BridgeFatoProdutoTS {
+  Inscricao varchar [ref: > FatoTratamentoSementes.Inscricao]
+  Safra varchar [ref: > FatoTratamentoSementes.Safra]
+  ProdutoAtivoID int [ref: > DimProdutoAtivo.ProdutoAtivoID]
+  Dose numeric(12,4)
+  Unidade varchar
+  indexes {
+    (Inscricao, Safra, ProdutoAtivoID) [unique]
+  }
+}
+
+Table DimInoculanteBio {
+  InoculanteBioID serial [pk]
+  Nome varchar
+  Tipo varchar              
+  Concentração varchar
+  Fabricante varchar
+}
+
+Table BridgeFatoInoculanteTS {
+  Inscricao varchar [ref: > FatoTratamentoSementes.Inscricao]
+  Safra varchar [ref: > FatoTratamentoSementes.Safra]
+  InoculanteBioID int [ref: > DimInoculanteBio.InoculanteBioID]
+  Dose numeric(12,4)
+  Unidade varchar
+  indexes {
+    (Inscricao, Safra, InoculanteBioID) [unique]
+  }
+}
+
+Table FatoTratamentoSementes {
+  Inscricao varchar [pk]
+  Safra varchar [not null, ref: > DimSafra.Safra]
+
+  DataInscricaoID int [ref: > DimTempo.TempoID]
+  DataUltEdicaoID int [ref: > DimTempo.TempoID]
+
+  LocalidadeID int [ref: > DimLocalidade.LocalidadeID]
+  CategoriaID int [ref: > DimCategoriaInscricao.CategoriaID]
+  ProdutorID int [ref: > DimProdutor.ProdutorID]
+  ConsultorID int [ref: > DimConsultor.ConsultorID]
+  PropriedadeID int [ref: > DimPropriedade.PropriedadeID]
+  StatusAuditoriaID int [ref: > DimStatusAuditoria.StatusAuditoriaID]
+
+  ProcessoTSID int [ref: > DimProcessoTS.ProcessoTSID]
+  SementeLoteID int [ref: > DimSementeLote.SementeLoteID]
+
+  Produtividade_Final_sc_ha numeric(12,4)
+  Custo_Producao_Reais_ha numeric(12,2)
+
+  Dose_AI_total_g_100kg numeric(12,2)
+  Observacao text
+
+  BD_Origem varchar
+  created_at timestamp
+  updated_at timestamp
+}

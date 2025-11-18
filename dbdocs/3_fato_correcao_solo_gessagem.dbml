@@ -1,0 +1,121 @@
+Table DimSafra {
+  Safra varchar [pk]
+  Ano_Inicio int
+  Ano_Fim int
+  Descricao varchar
+}
+
+Table DimTempo {
+  TempoID serial [pk]
+  Data date [not null]
+  Ano int
+  Mes int
+  Dia int
+  Trimestre int
+}
+
+Table DimLocalidade {
+  LocalidadeID serial [pk]
+  Nacional boolean
+  Regional varchar
+  Estadual varchar
+  Municipal varchar
+}
+
+Table DimCategoriaInscricao {
+  CategoriaID serial [pk]
+  Categoria varchar
+  Titulo varchar
+  Patrocinador varchar
+}
+
+Table DimProdutor {
+  ProdutorID serial [pk]
+  Id_Produtor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart (LGPD).'
+}
+
+Table DimConsultor {
+  ConsultorID serial [pk]
+  Id_Consultor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart.'
+}
+
+Table DimStatusAuditoria {
+  StatusAuditoriaID serial [pk]
+  Situacao_Inscricao varchar
+  Auditoria_Realizada boolean
+  Classificado boolean
+  Status_Classificacao varchar
+}
+
+Table DimCorrecaoCalcario {
+  CorrecaoCalcarioID serial [pk]
+  Dose_Calcario_t_ha numeric(8,3)
+  PRNT_percent numeric(5,2)
+  Tipo_Calcario varchar
+  Metodo_Aplicacao_Calcario varchar
+  Profundidade_Incorporacao_cm numeric(6,2)
+  DataAplicCalcarioID int [ref: > DimTempo.TempoID]
+}
+
+Table DimGessagem {
+  GessagemID serial [pk]
+  Dose_Gesso_t_ha numeric(8,3)
+  Fonte_Gesso varchar
+  Metodo_Aplicacao_Gesso varchar
+  DataAplicGessoID int [ref: > DimTempo.TempoID]
+}
+
+Table DimAnaliseSolo {
+  AnaliseSoloID serial [pk]
+  Camada varchar
+  pH numeric(4,2)
+  P_mg_dm3 numeric(8,2)
+  K_cmolc_dm3 numeric(8,3)
+  Ca_cmolc_dm3 numeric(8,3)
+  Mg_cmolc_dm3 numeric(8,3)
+  Al_cmolc_dm3 numeric(8,3)
+  H_Al_cmolc_dm3 numeric(8,3)
+  CTC_cmolc_dm3 numeric(8,3)
+  MO_g_dm3 numeric(8,2)
+  V_percent numeric(5,2)
+  S_mg_dm3 numeric(8,2)
+}
+
+Table FatoCorrecaoSoloGessagem {
+  Inscricao varchar [pk]
+  Safra varchar [not null, ref: > DimSafra.Safra]
+
+  DataInscricaoID int [ref: > DimTempo.TempoID]
+  DataUltEdicaoID int [ref: > DimTempo.TempoID]
+
+  LocalidadeID int [ref: > DimLocalidade.LocalidadeID]
+  CategoriaID int [ref: > DimCategoriaInscricao.CategoriaID]
+  ProdutorID int [ref: > DimProdutor.ProdutorID]
+  ConsultorID int [ref: > DimConsultor.ConsultorID]
+  StatusAuditoriaID int [ref: > DimStatusAuditoria.StatusAuditoriaID]
+
+  CorrecaoCalcarioID int [ref: > DimCorrecaoCalcario.CorrecaoCalcarioID]
+  GessagemID int [ref: > DimGessagem.GessagemID]
+
+  Produtividade_Final_sc_ha numeric(12,4)
+  Custo_Producao_Reais_ha numeric(12,2)
+
+  BD_Origem varchar
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table BridgeAnaliseSolo {
+  Inscricao varchar [ref: > FatoCorrecaoSoloGessagem.Inscricao]
+  Safra varchar [ref: > FatoCorrecaoSoloGessagem.Safra]
+  AnaliseSoloID int [ref: > DimAnaliseSolo.AnaliseSoloID]
+  indexes {
+    (Inscricao, Safra, AnaliseSoloID) [unique]
+  }
+}

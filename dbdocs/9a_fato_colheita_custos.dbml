@@ -1,0 +1,172 @@
+Table DimSafra {
+  Safra varchar [pk]
+  Ano_Inicio int
+  Ano_Fim int
+  Descricao varchar
+}
+
+Table DimTempo {
+  TempoID serial [pk]
+  Data date [not null]
+  Ano int
+  Mes int
+  Dia int
+  Trimestre int
+}
+
+Table DimLocalidade {
+  LocalidadeID serial [pk]
+  Nacional boolean
+  Regional varchar
+  Estadual varchar
+  Municipal varchar
+}
+
+Table DimCategoriaInscricao {
+  CategoriaID serial [pk]
+  Categoria varchar
+  Titulo varchar
+  Patrocinador varchar
+}
+
+Table DimProdutor {
+  ProdutorID serial [pk]
+  Id_Produtor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart (LGPD).'
+}
+
+Table DimConsultor {
+  ConsultorID serial [pk]
+  Id_Consultor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2; PII fora do mart.'
+}
+
+Table DimStatusAuditoria {
+  StatusAuditoriaID serial [pk]
+  Situacao_Inscricao varchar
+  Auditoria_Realizada boolean
+  Classificado boolean
+  Status_Classificacao varchar
+}
+
+Table DimColheitaOperacao {
+  ColheitaOperacaoID serial [pk]
+  Plataforma_Tipo varchar
+  Plataforma_Largura_m numeric(6,2)
+  Velocidade_km_h numeric(6,2)
+  Numero_Colheitadeiras int
+  Usa_Transbordo boolean
+  Capacidade_Transbordo_m3 numeric(8,2)
+  Umidade_Colheita_percent numeric(5,2)
+  Perda_Colheita_percent numeric(5,2) 
+  Perda_Colheita_sc_ha numeric(8,2)   
+}
+
+Table DimSecagem {
+  SecagemID serial [pk]
+  Usa_Secagem boolean
+  Tipo_Secador varchar               
+  Combustivel varchar                
+  Umidade_Entrada_percent numeric(5,2)
+  Umidade_Saida_percent numeric(5,2)
+  DataInicioSecagemID int [ref: > DimTempo.TempoID]
+  DataFimSecagemID int [ref: > DimTempo.TempoID]
+}
+
+Table DimLogistica {
+  LogisticaID serial [pk]
+  Distancia_Silo_km numeric(8,2)
+  Capacidade_Caminhao_t numeric(8,2)
+  Numero_Caminhoes int
+  Tempo_Fila_min int
+  Tipo_Estrada varchar
+}
+
+Table DimArmazenagem {
+  ArmazenagemID serial [pk]
+  Tipo varchar
+  Estrutura varchar
+  Dias_Armazenagem int
+  Tarifa_RS_sc numeric(10,4)
+}
+
+Table DimComercializacao {
+  ComercializacaoID serial [pk]
+  Modalidade varchar
+  Preco_Medio_RS_sc numeric(10,4)
+  Local_Entrega varchar
+  DataFechamentoID int [ref: > DimTempo.TempoID]
+}
+
+Table DimRubricaCusto {
+  RubricaCustoID serial [pk]
+  Grupo varchar
+  Rubrica varchar
+  UnidadePreferida varchar
+  Descricao varchar
+}
+
+Table FatoColheitaCustos {
+  Inscricao varchar [pk]
+  Safra varchar [not null, ref: > DimSafra.Safra]
+
+  DataInscricaoID int [ref: > DimTempo.TempoID]
+  DataUltEdicaoID int [ref: > DimTempo.TempoID]
+
+  LocalidadeID int [ref: > DimLocalidade.LocalidadeID]
+  CategoriaID int [ref: > DimCategoriaInscricao.CategoriaID]
+  ProdutorID int [ref: > DimProdutor.ProdutorID]
+  ConsultorID int [ref: > DimConsultor.ConsultorID]
+  StatusAuditoriaID int [ref: > DimStatusAuditoria.StatusAuditoriaID]
+
+  ColheitaOperacaoID int [ref: > DimColheitaOperacao.ColheitaOperacaoID]
+  SecagemID int [ref: > DimSecagem.SecagemID]
+  LogisticaID int [ref: > DimLogistica.LogisticaID]
+  ArmazenagemID int [ref: > DimArmazenagem.ArmazenagemID]
+  ComercializacaoID int [ref: > DimComercializacao.ComercializacaoID]
+
+  Produtividade_Colheita_sc_ha numeric(12,4)
+  Produtividade_Corrigida13_sc_ha numeric(12,4)
+  Custo_Colheita_RS_ha numeric(12,2)
+  Custo_Secagem_RS_ha numeric(12,2)
+  Custo_Frete_RS_ha numeric(12,2)
+  Custo_Armazenagem_RS_ha numeric(12,2)
+  Custo_Total_RS_ha numeric(12,2)
+  Custo_Total_RS_sc numeric(12,4)
+
+  Receita_Bruta_RS_ha numeric(12,2)
+  Lucro_Bruto_RS_ha numeric(12,2)
+  Margem_Bruta_percent numeric(6,2)
+
+  BD_Origem varchar
+  created_at timestamp
+  updated_at timestamp
+}
+
+Table BridgeColheitaEvento {
+  Inscricao varchar [ref: > FatoColheitaCustos.Inscricao]
+  Safra varchar [ref: > FatoColheitaCustos.Safra]
+  DataColheitaID int [ref: > DimTempo.TempoID]
+  Area_ha numeric(12,2)
+  Umidade_percent numeric(5,2)
+  Produtividade_sc_ha numeric(12,4)
+  Observacao text
+  indexes { (Inscricao, Safra, DataColheitaID) [unique] }
+}
+
+Table BridgeFatoCusto {
+  Inscricao varchar [ref: > FatoColheitaCustos.Inscricao]
+  Safra varchar [ref: > FatoColheitaCustos.Safra]
+  RubricaCustoID int [ref: > DimRubricaCusto.RubricaCustoID]
+  Quantidade numeric(12,4)
+  Unidade varchar
+  Valor_Total_RS numeric(14,2)
+  Valor_por_ha_RS numeric(12,2)
+  Valor_por_sc_RS numeric(12,4)
+  indexes { (Inscricao, Safra, RubricaCustoID) [unique] }
+}
+

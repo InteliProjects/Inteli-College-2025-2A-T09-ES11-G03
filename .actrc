@@ -1,0 +1,21 @@
+# Act configuration for local CI testing
+# https://github.com/nektos/act
+
+# Use medium sized images by default (includes more tools)
+--platform ubuntu-latest=catthehacker/ubuntu:act-latest
+
+# Reuse containers to speed up subsequent runs
+--reuse
+
+# Use docker host network for container communication
+--network host
+
+# Pull docker images if newer version exists
+--pull=true
+
+# Set workspace
+--env GITHUB_WORKSPACE=/home/mister/code/2025-2A-T09-ES11-G03
+
+# Verbose output for debugging
+# Uncomment when debugging
+# --verbose

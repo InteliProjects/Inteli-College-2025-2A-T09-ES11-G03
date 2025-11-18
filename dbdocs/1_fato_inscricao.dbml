@@ -1,0 +1,104 @@
+Table DimSafra {
+  Safra varchar [pk]
+  Ano_Inicio int
+  Ano_Fim int
+  Descricao varchar
+}
+
+Table DimTempo {
+  TempoID serial [pk]
+  Data date [not null]
+  Ano int
+  Mes int
+  Dia int
+  Trimestre int
+  note: 'Conforma Data_Inscricao, Data_Ultima_Edicao e Data_Semeadura'
+}
+
+Table DimLocalidade {
+  LocalidadeID serial [pk]
+  Nacional boolean
+  Regional varchar
+  Estadual varchar
+  Municipal varchar
+}
+
+Table DimCategoriaInscricao {
+  CategoriaID serial [pk]
+  Categoria varchar
+  Titulo varchar
+  Patrocinador varchar
+}
+
+Table DimProdutor {
+  ProdutorID serial [pk]
+  Id_Produtor varchar
+  Genero varchar
+  Data_Nascimento date
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2: manter vigência se necessário'
+}
+
+Table DimConsultor {
+  ConsultorID serial [pk]
+  Id_Consultor varchar
+  Regiao_Consultor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2'
+}
+
+Table DimAutor {
+  AutorID serial [pk]
+  Id_Autor varchar
+  HashPII varchar
+  ValidPII boolean
+  note: 'SCD2 (opcional)'
+}
+
+Table DimAreaManejo {
+  AreaManejoID serial [pk]
+  Area_Inscrita_ha numeric(12,4)
+  Area_Cultivada_Soja_Propriedade numeric(12,4)
+  Sistema_Plantio varchar
+  Tipo_Irrigacao varchar
+  Turno_Rega varchar
+  Tempo_Exploracao_Agricola varchar
+  Modelo_Producao varchar
+  Utiliza_Pratica_Conservacao boolean
+  Pratica_Conservacao varchar
+}
+
+Table DimStatusAuditoria {
+  StatusAuditoriaID serial [pk]
+  Situacao_Inscricao varchar
+  Auditoria_Realizada boolean
+  Classificado boolean
+  Status_Classificacao varchar
+}
+
+Table FatoInscricao {
+  Inscricao varchar [pk]
+  Safra varchar [not null, ref: > DimSafra.Safra]
+
+  DataInscricaoID int [ref: > DimTempo.TempoID]
+  DataUltEdicaoID int [ref: > DimTempo.TempoID]
+  DataSemeaduraID int [ref: > DimTempo.TempoID]
+
+  LocalidadeID int [ref: > DimLocalidade.LocalidadeID]
+  CategoriaID int [ref: > DimCategoriaInscricao.CategoriaID]
+  ProdutorID int [ref: > DimProdutor.ProdutorID]
+  ConsultorID int [ref: > DimConsultor.ConsultorID]
+  AutorID int [ref: > DimAutor.AutorID]
+  AreaManejoID int [ref: > DimAreaManejo.AreaManejoID]
+  StatusAuditoriaID int [ref: > DimStatusAuditoria.StatusAuditoriaID]
+
+  Produtividade_Final_sc_ha numeric(12,4)
+  Custo_Producao_Reais_ha numeric(12,2)
+  Valor_Medio_Venda numeric(12,2)
+
+  Receita_Estimada_Reais_ha numeric(14,2)
+  created_at timestamp
+  updated_at timestamp
+}

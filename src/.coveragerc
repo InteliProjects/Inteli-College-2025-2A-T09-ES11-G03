@@ -1,0 +1,25 @@
+[run]
+source = .
+omit =
+    */tests/*
+    */test_*.py
+    */__pycache__/*
+    */venv/*
+    */env/*
+    */.venv/*
+    */site-packages/*
+    */distutils/*
+    setup.py
+    */migrations/*
+
+[report]
+precision = 2
+show_missing = True
+skip_covered = False
+fail_under = 95
+
+[html]
+directory = htmlcov
+
+[xml]
+output = coverage.xml

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Launcher script for spell_checker
+
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+# Run from parent directory so Python can find the spell_checker package
+cd "$SCRIPT_DIR/.."
+"$SCRIPT_DIR/.venv/bin/python" -m spell_checker "$@"

@@ -1,0 +1,41 @@
+[project]
+name = "spell-checker"
+version = "0.1.0"
+description = "Word proximity analysis for Excel data validation"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [
+    {name = "Viland Team"}
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "pandas>=2.0.0",
+    "openpyxl>=3.0.0",
+    "xlrd>=2.0.0",
+    "rich>=13.0.0",
+    "prompt-toolkit>=3.0.0",
+]
+
+[project.scripts]
+spell-checker = "spell_checker.cli:main"
+
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["spell_checker*"]
+
+[tool.uv]
+dev-dependencies = []
